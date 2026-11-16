@@ -1,0 +1,23 @@
+{
+  "name": "pagoda_onl",
+  "version": "1.0.0",
+  "description": "Chùa Online (Pagoda Online) · Chánh điện mô phỏng 2.5D, Mõ điện tử, Thả hoa đăng trực tuyến, Xin xăm Quan Âm, Sớ Cầu An Cầu Siêu, Tụng kinh niệm Phật. Kết nối Supabase & Deploy Vercel.",
+  "type": "module",
+  "scripts": {
+    "start": "npx serve .",
+    "live": "cd live && npm start"
+  },
+  "keywords": [
+    "chua-online",
+    "pagoda",
+    "meditation",
+    "buddhism",
+    "wooden-fish",
+    "lanterns",
+    "fortune-sticks",
+    "supabase",
+    "vercel"
+  ],
+  "author": "soncris3012",
+  "license": "MIT"
+}

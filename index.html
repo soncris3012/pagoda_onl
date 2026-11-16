@@ -1,0 +1,1353 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Chùa Online (Pagoda Online) · Chánh điện 2.5D, Thắp hương, Mõ điện tử, Thả hoa đăng trực tuyến, Xin xăm Quan Âm, Sớ Cầu An Cầu Siêu, Tụng kinh niệm Phật. Kết nối Supabase & Deploy Vercel.">
+<meta name="theme-color" content="#0c0705">
+<meta property="og:title" content="Chùa Online · Chánh Điện Tịnh Tâm & Không Gian Thiền Định">
+<meta property="og:description" content="Một góc tĩnh lặng giữa ngày bận rộn: Thắp hương, gõ mõ điện tử, thả hoa đăng trên sông, xin xăm Quan Âm, tụng kinh niệm Phật.">
+<meta property="og:url" content="https://pagoda-onl.vercel.app/">
+<meta property="og:image" content="assets/themes/classic/hall.jpg">
+<title>Chùa Online · Chánh Điện Tịnh Tâm & Thiền Định</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif:ital,wght@0,400;0,600;0,700;1,400&family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap">
+<style>
+:root{
+  --bg:#0c0705; --bg-alt:#140c08; --fg:#f4e6ce; --muted:#b59a76; --gold:#e2b04f; --gold-light:#ffe08a; --red:#8f2a1a; --red-glow:rgba(143,42,26,0.5);
+  --panel:rgba(22,12,8,.88); --panel-modal:rgba(18,10,6,.94); --line:rgba(226,176,79,.32); --line-light:rgba(226,176,79,.6);
+  --display:"Noto Serif",Georgia,"Times New Roman",serif;
+  --body:"Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;padding:0;background:var(--bg);color:var(--fg);font-family:var(--body);overflow:hidden}
+button,input,textarea,select{font:inherit}
+button{cursor:pointer}
+[hidden]{display:none!important}
+
+/* App Header & Navigation Bar */
+#appHeader{
+  position:fixed;top:0;left:0;right:0;height:52px;z-index:20;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 16px;background:linear-gradient(180deg,rgba(12,7,5,.96) 0%,rgba(12,7,5,.8) 85%,transparent 100%);
+  backdrop-filter:blur(8px);border-bottom:1px solid rgba(226,176,79,.15);
+}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--gold)}
+.brand-icon{font-size:22px;filter:drop-shadow(0 0 6px rgba(226,176,79,.5))}
+.brand-title{font-family:var(--display);font-size:16px;font-weight:700;letter-spacing:.02em;color:var(--gold-light)}
+.brand-badge{font-size:10px;background:rgba(226,176,79,.15);color:var(--gold);padding:2px 6px;border-radius:999px;border:1px solid var(--line)}
+
+.nav-tabs{display:flex;align-items:center;gap:6px;overflow-x:auto;padding:4px 0}
+.nav-btn{
+  background:rgba(255,255,255,.05);border:1px solid var(--line);color:var(--fg);
+  padding:6px 12px;border-radius:999px;font-size:12px;font-weight:500;
+  display:inline-flex;align-items:center;gap:6px;transition:all .2s;white-space:nowrap;
+}
+.nav-btn:hover{background:rgba(226,176,79,.15);border-color:var(--gold);color:#fff}
+.nav-btn.active{background:var(--red);border-color:#b8452f;color:#fff;box-shadow:0 0 12px var(--red-glow)}
+.nav-btn b{font-family:var(--display);font-weight:600}
+
+.header-right{display:flex;align-items:center;gap:8px}
+.chip-stat{background:rgba(0,0,0,.45);border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-size:11px;display:flex;gap:5px;align-items:center}
+.chip-stat b{color:var(--gold)}
+
+/* Main View Container */
+#mainViewport{position:fixed;inset:52px 0 0 0;display:grid;place-items:center;overflow:hidden}
+#stage{
+  position:relative;aspect-ratio:9/16;height:100%;max-width:100%;max-height:100%;
+  overflow:hidden;background:#000;box-shadow:0 0 100px rgba(0,0,0,.9);
+}
+@media (max-aspect-ratio:9/16){#stage{width:100%;height:auto}}
+#stage canvas#c{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:manipulation}
+
+/* Temple HUD Overlay */
+.hud{position:absolute;z-index:5;pointer-events:none;display:flex;gap:8px;align-items:center}
+.hud *{pointer-events:auto}
+#hudTop{top:12px;left:12px;right:12px;justify-content:space-between;flex-wrap:wrap}
+#hudBottom{bottom:14px;left:12px;right:12px;justify-content:space-between;flex-wrap:wrap;row-gap:8px}
+
+.chip{
+  background:var(--panel);border:1px solid var(--line);border-radius:999px;
+  padding:5px 12px;font-size:12px;backdrop-filter:blur(8px);
+  display:inline-flex;gap:6px;align-items:center;min-width:0;box-shadow:0 4px 12px rgba(0,0,0,.4);
+}
+.chip b{font-family:var(--display);font-weight:600;color:var(--gold)}
+
+.btn{
+  background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:999px;
+  padding:7px 13px;font-size:12px;backdrop-filter:blur(8px);transition:all .2s;
+}
+.btn:hover{border-color:var(--gold);color:var(--gold-light)}
+.btn.primary{background:var(--red);border-color:#b8452f;color:#fff3dc;padding:11px 22px;font-size:15px;font-weight:600;box-shadow:0 4px 15px var(--red-glow)}
+.btn.primary:hover{background:#a33020;border-color:var(--gold)}
+.btn.act{
+  display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 11px;
+  border-radius:12px;min-width:68px;background:rgba(26,14,9,.88);
+}
+.btn.act span{font-size:18px;line-height:1}
+.btn.act b{font-family:var(--display);color:var(--gold);font-size:12px;font-weight:600}
+.btn.act:hover{transform:translateY(-2px);border-color:var(--gold);box-shadow:0 6px 14px rgba(226,176,79,.2)}
+
+#acts{display:flex;gap:6px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+
+/* Mala 108 Beads Counter */
+#beadBox{
+  position:absolute;right:12px;top:54px;z-index:5;background:var(--panel);
+  border:1px solid var(--line);border-radius:14px;padding:10px 12px;min-width:140px;
+  font-size:12px;backdrop-filter:blur(8px);display:grid;gap:5px;box-shadow:0 6px 18px rgba(0,0,0,.5);
+}
+#beadBox h3{margin:0;font-family:var(--display);font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--gold);font-weight:700}
+#beadBox .big{font-family:var(--display);font-size:24px;color:var(--gold-light);font-weight:700;font-variant-numeric:tabular-nums}
+#beadBox .bar{height:5px;border-radius:3px;background:rgba(217,164,65,.2);overflow:hidden}
+#beadBox .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold),var(--gold-light));transition:width .25s ease-out}
+#beadBox small{color:var(--muted);font-size:11px}
+
+/* Feed & Chat messages */
+#feed{
+  position:absolute;left:12px;bottom:136px;z-index:4;width:52%;max-width:240px;
+  display:flex;flex-direction:column;gap:5px;pointer-events:none;
+  -webkit-mask-image:linear-gradient(to bottom,transparent,#000 25%);mask-image:linear-gradient(to bottom,transparent,#000 25%);
+}
+.msg{
+  background:rgba(10,5,3,.65);border-radius:10px;padding:6px 10px;font-size:12px;line-height:1.35;
+  backdrop-filter:blur(4px);border:1px solid rgba(226,176,79,.15);animation:in .35s ease-out;
+}
+.msg b{color:var(--gold);font-weight:600}
+.msg.offer{background:rgba(143,42,26,.65);border:1px solid rgba(226,176,79,.55)}
+@keyframes in{from{opacity:0;transform:translateY(8px)}}
+
+/* Gate Welcome Modal */
+#gate{
+  position:absolute;inset:0;z-index:15;display:grid;place-items:center;
+  background:radial-gradient(ellipse at 50% 35%,rgba(217,164,65,.18),rgba(12,7,5,.86) 65%);padding:16px;
+}
+#gate form{
+  width:min(100%,380px);background:var(--panel-modal);border:1.5px solid var(--line);
+  border-radius:18px;padding:26px 22px;backdrop-filter:blur(14px);
+  display:flex;flex-direction:column;gap:14px;box-shadow:0 25px 70px rgba(0,0,0,.7);
+}
+#gate h1{font-family:var(--display);font-weight:700;font-size:24px;margin:0;color:var(--gold);text-align:center}
+#gate p{margin:0;color:var(--muted);font-size:13px;line-height:1.55;text-align:center}
+#gate .stats{color:var(--gold-light);font-size:12px;background:rgba(226,176,79,.1);padding:6px 10px;border-radius:8px;border:1px solid var(--line)}
+label{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600}
+input,textarea,select{
+  font:inherit;font-size:14px;padding:10px 12px;border-radius:10px;
+  border:1px solid var(--line);background:rgba(0,0,0,.45);color:var(--fg);width:100%;
+}
+input:focus,textarea:focus,select:focus{outline:2px solid var(--gold);outline-offset:1px;border-color:transparent}
+input::placeholder,textarea::placeholder{color:#7d6a52}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{background:rgba(0,0,0,.35);border:1px solid var(--line);color:var(--fg);border-radius:999px;padding:6px 12px;font-size:12px}
+.seg button[aria-pressed="true"]{background:var(--red);border-color:#b8452f;color:#fff;box-shadow:0 0 8px var(--red-glow)}
+.hint{font-size:11px;color:var(--muted);line-height:1.4}
+
+/* Floating Toast */
+#toast{
+  position:fixed;left:50%;top:74px;transform:translateX(-50%);z-index:100;
+  background:rgba(24,12,7,.95);border:1.5px solid var(--gold);border-radius:14px;
+  padding:10px 20px;font-family:var(--display);color:var(--gold-light);font-size:14px;
+  box-shadow:0 10px 30px rgba(0,0,0,.7),0 0 15px rgba(226,176,79,.3);opacity:0;pointer-events:none;
+  transition:all .35s ease;text-align:center;max-width:90%;
+}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(4px)}
+
+/* Generic Full Modal Window */
+.modal-overlay{
+  position:fixed;inset:52px 0 0 0;z-index:30;background:rgba(8,4,2,.85);
+  backdrop-filter:blur(10px);display:flex;align-items:center;justify-content:center;padding:16px;overflow-y:auto;
+}
+.modal-card{
+  width:min(100%,680px);max-height:calc(100vh - 80px);background:var(--panel-modal);
+  border:1.5px solid var(--line);border-radius:20px;padding:24px;overflow-y:auto;
+  display:flex;flex-direction:column;gap:18px;box-shadow:0 30px 80px rgba(0,0,0,.85);
+  position:relative;animation:modalIn .25s ease-out;
+}
+@keyframes modalIn{from{opacity:0;transform:scale(.96)}}
+.modal-header{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:12px}
+.modal-header h2{margin:0;font-family:var(--display);font-size:22px;color:var(--gold);display:flex;align-items:center;gap:8px}
+.close-btn{background:rgba(255,255,255,.08);border:1px solid var(--line);color:var(--muted);width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-size:16px}
+.close-btn:hover{color:#fff;border-color:var(--gold);background:var(--red)}
+
+/* Wooden Fish (Mõ Điện Tử) Modal Styling */
+.mok-container{display:flex;flex-direction:column;align-items:center;gap:16px;padding:20px 0}
+.mok-wrapper{position:relative;width:220px;height:220px;display:grid;place-items:center;cursor:pointer}
+.mok-svg{width:180px;height:180px;transition:transform .08s cubic-bezier(.17,.67,.83,.67);filter:drop-shadow(0 15px 30px rgba(0,0,0,.7))}
+.mok-wrapper:active .mok-svg{transform:scale(.92)}
+.ripple-circle{
+  position:absolute;width:180px;height:180px;border-radius:50%;
+  border:2px solid var(--gold);pointer-events:none;opacity:0;
+}
+@keyframes rippleAnim{
+  0%{transform:scale(.9);opacity:.8}
+  100%{transform:scale(2.2);opacity:0}
+}
+.floating-merit{
+  position:absolute;color:var(--gold-light);font-family:var(--display);font-weight:700;
+  font-size:18px;pointer-events:none;animation:floatUp .8s ease-out forwards;
+}
+@keyframes floatUp{
+  0%{opacity:1;transform:translateY(0)}
+  100%{opacity:0;transform:translateY(-60px)}
+}
+
+/* River Lanterns Canvas Container */
+.river-canvas-wrap{position:relative;width:100%;height:380px;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#070d14}
+.river-canvas-wrap canvas{width:100%;height:100%;display:block}
+.river-controls{display:flex;gap:10px;justify-content:space-between;align-items:center;flex-wrap:wrap}
+
+/* Fortune Divination (Xin Xăm) Styling */
+.fortune-box{display:flex;flex-direction:column;align-items:center;gap:18px;text-align:center}
+.stick-pot{
+  width:140px;height:200px;background:linear-gradient(180deg,#5a2e16,#351809);
+  border:3px solid var(--gold);border-radius:12px 12px 30px 30px;position:relative;
+  box-shadow:0 15px 35px rgba(0,0,0,.7);display:grid;place-items:center;cursor:pointer;
+  transition:transform .15s;
+}
+.stick-pot.shaking{animation:shake .2s infinite alternate}
+@keyframes shake{0%{transform:rotate(-6deg)}100%{transform:rotate(6deg)}}
+.stick-draw-card{
+  background:rgba(30,16,10,.8);border:1.5px solid var(--gold);border-radius:14px;
+  padding:20px;width:100%;text-align:left;display:grid;gap:10px;
+}
+.stick-grade{font-family:var(--display);font-size:18px;font-weight:700;color:var(--gold-light);display:flex;align-items:center;gap:10px}
+.stick-poem{background:rgba(0,0,0,.4);border-left:3px solid var(--gold);padding:12px 16px;font-family:var(--display);font-size:15px;line-height:1.7;color:#ffe8c2;white-space:pre-line}
+
+/* Sutra Reader Styling */
+.sutra-body{max-height:420px;overflow-y:auto;padding:12px;background:rgba(0,0,0,.35);border-radius:12px;border:1px solid var(--line)}
+.sutra-line{font-family:var(--display);font-size:16px;line-height:1.8;padding:4px 0;transition:color .2s;color:var(--fg)}
+.sutra-line.highlight{color:var(--gold-light);font-weight:700;text-shadow:0 0 10px rgba(226,176,79,.6)}
+
+/* Responsive mobile adjustments */
+@media(max-width:768px){
+  #appHeader{padding:0 10px}
+  .brand-title{font-size:14px}
+  .brand-badge{display:none}
+  .nav-btn{padding:5px 9px;font-size:11px}
+  .modal-card{padding:16px;border-radius:16px}
+  #feed{width:70%;max-width:280px}
+}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+
+<!-- Header Bar -->
+<header id="appHeader">
+  <a href="#" class="brand" onclick="location.reload();return false;">
+    <span class="brand-icon">🏛️</span>
+    <span class="brand-title">Chùa Online</span>
+    <span class="brand-badge">2.5D Chánh Điện</span>
+  </a>
+
+  <nav class="nav-tabs">
+    <button class="nav-btn active" data-tab="chanh-dien"><b>🏛️ Chánh Điện</b></button>
+    <button class="nav-btn" data-tab="mo-dien-tu"><b>🪵 Mõ Điện Tử</b></button>
+    <button class="nav-btn" data-tab="tha-hoa-dang"><b>🪷 Thả Hoa Đăng</b></button>
+    <button class="nav-btn" data-tab="xin-xam"><b>🎋 Xin Xăm</b></button>
+    <button class="nav-btn" data-tab="so-cau-an"><b>📜 Sớ Cầu An</b></button>
+    <button class="nav-btn" data-tab="kinh-phat"><b>📖 Kinh Phật</b></button>
+    <button class="nav-btn" data-tab="so-vang"><b>🏅 Sổ Vàng</b></button>
+  </nav>
+
+  <div class="header-right">
+    <div class="chip-stat" title="Tổng số biến niệm toàn cầu">
+      <span>📿</span><b id="globalChantsN">108,000</b>
+    </div>
+    <button class="btn" id="btnFullscreen" title="Toàn màn hình">⛶</button>
+  </div>
+</header>
+
+<!-- Main Stage Viewport -->
+<div id="mainViewport">
+  <div id="stage">
+    <canvas id="c"></canvas>
+    
+    <!-- HUD Top -->
+    <div id="hudTop" class="hud">
+      <span class="chip" id="me" hidden><b id="meName"></b><span class="hint" id="meStreak">đang tụng kinh</span></span>
+      <span class="chip"><span class="n" id="count">0</span><span>người trong chánh điện</span></span>
+    </div>
+
+    <!-- Bead Box 108 -->
+    <div id="beadBox" hidden>
+      <h3>📿 Niệm Phật</h3>
+      <div class="big"><span class="n" id="beadN">0</span><small> / 108</small></div>
+      <div class="bar"><i id="beadBar"></i></div>
+      <small id="beadTotal">Tổng: 0 biến</small>
+    </div>
+
+    <!-- Feed / Chanting Chat -->
+    <div id="feed" aria-live="polite"></div>
+
+    <!-- HUD Bottom Actions -->
+    <div id="hudBottom" class="hud">
+      <span id="acts" hidden>
+        <button class="btn act" data-fx="incense"><span>🕯️</span><b>Thắp hương</b></button>
+        <button class="btn act" data-fx="lotus"><span>🪷</span><b>Dâng hoa</b></button>
+        <button class="btn act" data-fx="bell"><span>🔔</span><b>Thỉnh chuông</b></button>
+      </span>
+      <span class="row">
+        <button class="btn" id="share" hidden>Mời bạn</button>
+        <button class="btn" id="nextTrack" hidden title="Bài kế tiếp"><span id="nowPlaying">♪</span> ›</button>
+        <button class="btn" id="mute" hidden aria-pressed="false">Tắt nhạc</button>
+        <button class="btn" id="leave" hidden>Rời</button>
+      </span>
+    </div>
+
+    <!-- Gate Form (Welcome Modal) -->
+    <div id="gate">
+      <form id="gateForm">
+        <h1>Chánh Điện Tịnh Tâm</h1>
+        <p>Không gian tĩnh lặng nuôi dưỡng thân tâm. Nhập pháp danh, chọn y phục rồi vào an tọa: thắp hương, niệm Phật, gõ mõ, nghe nhạc thiền.</p>
+        <p class="stats" id="gateStats" hidden></p>
+        <label for="dharma">Pháp danh / Họ tên</label>
+        <input id="dharma" name="dharma" maxlength="20" autocomplete="nickname" placeholder="Ví dụ: Diệu Hạnh, Minh Tâm…" required>
+        <label>Y phục</label>
+        <div class="seg" id="skin">
+          <button type="button" data-skin="man" aria-pressed="true">Nam áo lam</button>
+          <button type="button" data-skin="woman" aria-pressed="false">Nữ áo lam</button>
+          <button type="button" data-skin="granny" aria-pressed="false">Áo nâu</button>
+        </div>
+        <div class="row" style="margin-top:6px">
+          <button type="submit" class="btn primary" style="flex:1">Vào chánh điện</button>
+        </div>
+        <p class="hint">Chạm vào chánh điện hoặc gõ phím Cách (Space) để niệm Phật. Dữ liệu công đức lưu an toàn trên Supabase.</p>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Floating Toast -->
+<div id="toast" role="status"></div>
+
+<!-- ========================================================
+     MODAL 1: MÕ ĐIỆN TỬ (VIRTUAL WOODEN FISH)
+     ======================================================== -->
+<div class="modal-overlay" id="modalMok" hidden>
+  <div class="modal-card">
+    <div class="modal-header">
+      <h2><span>🪵</span> Mõ Điện Tử · Gõ Mõ Tích Đức</h2>
+      <button class="close-btn" data-close="modalMok">✕</button>
+    </div>
+    <div class="mok-container">
+      <div style="text-align:center">
+        <div style="font-size:13px;color:var(--muted)">Chạm vào chiếc mõ hoặc nhấn phím Space để gõ một tiếng</div>
+        <div style="font-family:var(--display);font-size:32px;font-weight:700;color:var(--gold-light);margin-top:4px" id="mokCountDisplay">0</div>
+        <div style="font-size:12px;color:var(--gold)">Công đức tích lũy</div>
+      </div>
+
+      <div class="mok-wrapper" id="mokBtn">
+        <div class="ripple-circle" id="mokRipple"></div>
+        <!-- Traditional Wooden Fish SVG -->
+        <svg class="mok-svg" viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <radialGradient id="woodGrad" cx="35%" cy="35%" r="70%">
+              <stop offset="0%" stop-color="#a65e2e"/>
+              <stop offset="50%" stop-color="#6e3514"/>
+              <stop offset="90%" stop-color="#401a08"/>
+              <stop offset="100%" stop-color="#240c03"/>
+            </radialGradient>
+            <radialGradient id="goldCarve" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#ffe08a"/>
+              <stop offset="100%" stop-color="#d49b38"/>
+            </radialGradient>
+          </defs>
+          <!-- Fish Body -->
+          <circle cx="100" cy="108" r="74" fill="url(#woodGrad)" stroke="#d49b38" stroke-width="3"/>
+          <!-- Mouth / Hollow Slit -->
+          <path d="M45 125 C 70 148, 130 148, 155 125 C 135 138, 65 138, 45 125 Z" fill="#180702"/>
+          <!-- Scales & Eyes -->
+          <circle cx="65" cy="80" r="9" fill="url(#goldCarve)"/>
+          <circle cx="65" cy="80" r="4" fill="#180702"/>
+          <circle cx="135" cy="80" r="9" fill="url(#goldCarve)"/>
+          <circle cx="135" cy="80" r="4" fill="#180702"/>
+          <!-- Decorative Crown Lotus Pattern -->
+          <path d="M85 45 Q 100 25 115 45 Q 100 55 85 45 Z" fill="url(#goldCarve)"/>
+          <path d="M70 52 Q 85 36 95 50" stroke="#d49b38" stroke-width="2" fill="none"/>
+          <path d="M130 52 Q 115 36 105 50" stroke="#d49b38" stroke-width="2" fill="none"/>
+        </svg>
+      </div>
+
+      <!-- Auto Mõ Controls -->
+      <div style="display:flex;gap:10px;align-items:center;background:rgba(0,0,0,.4);padding:10px 16px;border-radius:14px;border:1px solid var(--line);width:100%;justify-content:space-between;flex-wrap:wrap">
+        <div>
+          <div style="font-size:13px;font-weight:600;color:var(--gold)">Chế độ Tự Động Gõ (Auto Mok)</div>
+          <div style="font-size:11px;color:var(--muted)">Hỗ trợ ngồi thiền, niệm Phật theo nhịp</div>
+        </div>
+        <div class="row">
+          <select id="autoBpmSelect" style="width:auto;padding:6px 10px;font-size:12px">
+            <option value="60">60 BPM (Tĩnh tâm)</option>
+            <option value="90" selected>90 BPM (Khoan thai)</option>
+            <option value="120">120 BPM (Trầm hùng)</option>
+          </select>
+          <button class="btn" id="btnToggleAutoMok">Bật Tự Động</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ========================================================
+     MODAL 2: THẢ HOA ĐĂNG (RIVER LANTERNS)
+     ======================================================== -->
+<div class="modal-overlay" id="modalLantern" hidden>
+  <div class="modal-card" style="width:min(100%,780px)">
+    <div class="modal-header">
+      <h2><span>🪷</span> Thả Đèn Hoa Đăng Trực Tuyến</h2>
+      <button class="close-btn" data-close="modalLantern">✕</button>
+    </div>
+    
+    <div class="river-canvas-wrap">
+      <canvas id="riverCanvas"></canvas>
+    </div>
+    
+    <div style="font-size:12px;color:var(--muted);text-align:center">
+      Chạm vào hoa đăng bất kỳ trên sông để đọc lời cầu chúc của các Phật tử thập phương
+    </div>
+
+    <!-- Form thả hoa đăng -->
+    <form id="formDropLantern" style="display:flex;flex-direction:column;gap:12px;background:rgba(0,0,0,.35);padding:16px;border-radius:14px;border:1px solid var(--line)">
+      <div class="row" style="gap:12px">
+        <div style="flex:1">
+          <label for="lanternName">Người thả / Pháp danh</label>
+          <input id="lanternName" placeholder="Ví dụ: Diệu Hạnh" maxlength="24" required>
+        </div>
+        <div style="flex:1">
+          <label>Màu sắc hoa đăng</label>
+          <select id="lanternColor">
+            <option value="vang">Vàng Hoàng Yến (Tài lộc & Trí tuệ)</option>
+            <option value="hong">Hồng Sen (Yêu thương & Bình an)</option>
+            <option value="lam">Xanh Lam (Sức khỏe & Tịnh hóa)</option>
+            <option value="trang">Trắng Tinh Khôi (Thanh tịnh & Giải thoát)</option>
+            <option value="tim">Tím Thủy Chung (Hiếu hạnh & Hồi hướng)</option>
+          </select>
+        </div>
+      </div>
+      <div>
+        <label for="lanternWish">Lời cầu nguyện ước vọng</label>
+        <textarea id="lanternWish" rows="2" placeholder="Ví dụ: Cầu cho cha mẹ mạnh khỏe, gia đình thuận hòa, thế giới bình an..." maxlength="120" required></textarea>
+      </div>
+      <div class="row" style="justify-content:flex-end">
+        <button type="submit" class="btn primary">Thả Hoa Đăng Dâng Phật</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ========================================================
+     MODAL 3: XIN XĂM QUAN THẾ ÂM (FORTUNE DIVINATION)
+     ======================================================== -->
+<div class="modal-overlay" id="modalFortune" hidden>
+  <div class="modal-card">
+    <div class="modal-header">
+      <h2><span>🎋</span> Xin Xăm Quan Thế Âm Bồ Tát</h2>
+      <button class="close-btn" data-close="modalFortune">✕</button>
+    </div>
+
+    <div class="fortune-box" id="fortuneStep1">
+      <p style="margin:0;font-size:13px;color:var(--muted);max-width:440px">
+        Thành tâm chắp tay khấn nguyện danh tính, tuổi tác, và điều đang thắc mắc trước khi lắc ống xăm để nhận lời chỉ dẫn linh ứng từ Quán Thế Âm Bồ Tát.
+      </p>
+      
+      <div class="stick-pot" id="stickPot">
+        <!-- Sticks inside pot -->
+        <div style="display:flex;gap:4px;position:absolute;top:-25px">
+          <div style="width:6px;height:55px;background:#e2b04f;border-radius:2px"></div>
+          <div style="width:6px;height:70px;background:#c9922a;border-radius:2px"></div>
+          <div style="width:6px;height:50px;background:#ffd98a;border-radius:2px"></div>
+          <div style="width:6px;height:65px;background:#e2b04f;border-radius:2px"></div>
+        </div>
+        <div style="font-family:var(--display);color:var(--gold-light);font-size:16px;font-weight:700">Ống Xăm</div>
+      </div>
+
+      <button class="btn primary" id="btnShakeStick">Lắc Ống Xăm Linh Ứng</button>
+    </div>
+
+    <!-- Result Card -->
+    <div class="stick-draw-card" id="fortuneResult" hidden>
+      <div class="stick-grade">
+        <span id="fGradeBadge" style="background:var(--red);color:#fff;padding:4px 10px;border-radius:8px;font-size:13px">Thượng Thượng</span>
+        <span id="fTitleText">Quẻ Số 1: Chung Quỳ Đắc Đạo</span>
+      </div>
+
+      <div class="stick-poem" id="fPoemText"></div>
+      
+      <div>
+        <b style="color:var(--gold);font-size:13px">Dịch Nghĩa:</b>
+        <div id="fTransText" style="font-size:13px;color:var(--fg);margin-top:2px"></div>
+      </div>
+
+      <div>
+        <b style="color:var(--gold);font-size:13px">Luận Giải Mọi Sự:</b>
+        <div id="fMeaningText" style="font-size:13px;color:var(--fg);margin-top:2px"></div>
+      </div>
+
+      <div style="background:rgba(226,176,79,.1);padding:10px 14px;border-radius:10px;border:1px solid var(--line)">
+        <b style="color:var(--gold);font-size:13px">Lời Phật Dạy:</b>
+        <div id="fAdviceText" style="font-size:12px;color:var(--gold-light);margin-top:2px"></div>
+      </div>
+
+      <div class="row" style="justify-content:space-between;margin-top:8px">
+        <button class="btn" id="btnReshake">Xin Lại Quẻ Khác</button>
+        <button class="btn primary" id="btnSaveFortune">Lưu Quẻ Vào Sổ</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ========================================================
+     MODAL 4: SỚ CẦU AN / CẦU SIÊU (PRAYER BOOK)
+     ======================================================== -->
+<div class="modal-overlay" id="modalPrayer" hidden>
+  <div class="modal-card">
+    <div class="modal-header">
+      <h2><span>📜</span> Sổ Cầu An & Cầu Siêu Trực Tuyến</h2>
+      <button class="close-btn" data-close="modalPrayer">✕</button>
+    </div>
+
+    <!-- Toggle Cầu An / Cầu Siêu -->
+    <div class="seg" style="justify-content:center">
+      <button type="button" class="btn" id="tabCauAn" aria-pressed="true">🌸 Sớ Cầu An (Gia đình, Cha mẹ)</button>
+      <button type="button" class="btn" id="tabCauSieu" aria-pressed="false">🕯️ Sớ Cầu Siêu (Hương linh, Tổ tiên)</button>
+    </div>
+
+    <!-- Form viết sớ -->
+    <form id="formPrayer" style="display:flex;flex-direction:column;gap:12px;background:rgba(0,0,0,.3);padding:16px;border-radius:14px;border:1px solid var(--line)">
+      <div class="row" style="gap:12px">
+        <div style="flex:1">
+          <label for="prayerDharma">Pháp danh / Tín chủ dâng sớ</label>
+          <input id="prayerDharma" placeholder="Ví dụ: Diệu Hạnh" required>
+        </div>
+        <div style="flex:1">
+          <label for="prayerTarget" id="lblTarget">Cầu an cho ai</label>
+          <input id="prayerTarget" placeholder="Ví dụ: Cha mẹ, con cái, toàn gia quyến..." required>
+        </div>
+      </div>
+      <div>
+        <label for="prayerAddress">Địa chỉ (Tỉnh/Thành phố)</label>
+        <input id="prayerAddress" placeholder="Ví dụ: TP. Hồ Chí Minh, Việt Nam">
+      </div>
+      <div>
+        <label for="prayerWish">Lời khấn nguyện chí thành</label>
+        <textarea id="prayerWish" rows="2" placeholder="Nguyện cầu mười phương Chư Phật từ bi gia hộ..." required></textarea>
+      </div>
+      <div class="row" style="justify-content:flex-end">
+        <button type="submit" class="btn primary">Dâng Sớ Lên Tam Bảo</button>
+      </div>
+    </form>
+
+    <!-- Danh sách sớ đã gửi từ cộng đồng -->
+    <div>
+      <div style="font-family:var(--display);color:var(--gold);font-size:15px;font-weight:600;margin-bottom:8px">Danh Sách Sớ Đã Dâng (Supabase Realtime)</div>
+      <div id="prayerListContainer" style="display:grid;gap:8px;max-height:260px;overflow-y:auto;padding-right:4px">
+        <div style="color:var(--muted);font-size:13px;text-align:center;padding:20px">Đang tải danh sách sớ...</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ========================================================
+     MODAL 5: THƯ VIỆN KINH PHẬT & NHẠC THIỀN (SUTRAS)
+     ======================================================== -->
+<div class="modal-overlay" id="modalSutra" hidden>
+  <div class="modal-card">
+    <div class="modal-header">
+      <h2><span>📖</span> Thư Viện Kinh Phật & Pháp Âm</h2>
+      <button class="close-btn" data-close="modalSutra">✕</button>
+    </div>
+
+    <div class="row" style="gap:8px">
+      <select id="sutraSelect" style="flex:1">
+        <option value="chu-dai-bi">Chú Đại Bi (Đại Bi Tâm Đà La Ni)</option>
+        <option value="bat-nha-tam-kinh">Bát Nhã Ba La Mật Đa Tâm Kinh</option>
+        <option value="duoc-su-quan-dinh">Dược Sư Quán Đỉnh Chân Ngôn (Trừ Bệnh)</option>
+        <option value="niem-phat-a-di-da">Kinh Niệm Phật A Di Đà (Cực Lạc)</option>
+      </select>
+      <button class="btn" id="btnAutoScroll">Cuộn Tự Động: Tắt</button>
+    </div>
+
+    <div class="sutra-body" id="sutraContent"></div>
+
+    <div style="display:flex;justify-content:space-between;align-items:center;background:rgba(0,0,0,.35);padding:10px 14px;border-radius:12px;border:1px solid var(--line)">
+      <div style="font-size:13px;color:var(--gold)">Nhạc Thiền Thanh Tịnh</div>
+      <div class="row">
+        <button class="btn" id="btnPrevMusic">« Bài trước</button>
+        <button class="btn" id="btnNextMusic">Bài sau »</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ========================================================
+     MODAL 6: SỔ VÀNG CÔNG ĐỨC (MERIT BOOK)
+     ======================================================== -->
+<div class="modal-overlay" id="modalMerit" hidden>
+  <div class="modal-card">
+    <div class="modal-header">
+      <h2><span>🏅</span> Sổ Vàng Tùy Hỷ Công Đức</h2>
+      <button class="close-btn" data-close="modalMerit">✕</button>
+    </div>
+
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;text-align:center">
+      <div style="background:rgba(0,0,0,.4);padding:12px;border-radius:12px;border:1px solid var(--line)">
+        <div style="font-size:11px;color:var(--muted)">Tổng Niệm Phật</div>
+        <div style="font-family:var(--display);font-size:20px;color:var(--gold);font-weight:700" id="statMeritChants">108,000</div>
+      </div>
+      <div style="background:rgba(0,0,0,.4);padding:12px;border-radius:12px;border:1px solid var(--line)">
+        <div style="font-size:11px;color:var(--muted)">Nhang Trầm Đã Thắp</div>
+        <div style="font-family:var(--display);font-size:20px;color:var(--gold);font-weight:700" id="statMeritIncense">8,520</div>
+      </div>
+      <div style="background:rgba(0,0,0,.4);padding:12px;border-radius:12px;border:1px solid var(--line)">
+        <div style="font-size:11px;color:var(--muted)">Hoa Đăng Đã Thả</div>
+        <div style="font-family:var(--display);font-size:20px;color:var(--gold);font-weight:700" id="statMeritLanterns">3,640</div>
+      </div>
+    </div>
+
+    <!-- Form ghi sổ vàng tùy hỷ -->
+    <form id="formMerit" style="display:flex;flex-direction:column;gap:12px;background:rgba(0,0,0,.35);padding:16px;border-radius:14px;border:1px solid var(--line)">
+      <div class="row" style="gap:12px">
+        <div style="flex:1">
+          <label for="meritDonor">Họ tên / Pháp danh</label>
+          <input id="meritDonor" placeholder="Ví dụ: Thiện Đức" required>
+        </div>
+        <div style="flex:1">
+          <label for="meritAction">Hành vi gieo duyên</label>
+          <select id="meritAction">
+            <option value="tuy_hy">Tùy Hỷ Tán Thán Công Đức</option>
+            <option value="thap_huong">Cúng Dường Hương Trầm</option>
+            <option value="dang_hoa">Cúng Dường Hoa Tươi</option>
+            <option value="thinh_chuong">Thỉnh Đại Hồng Chung</option>
+            <option value="an_chay">Phát Nguyện Ăn Chay</option>
+          </select>
+        </div>
+      </div>
+      <div>
+        <label for="meritMsg">Lời nguyện hồi hướng</label>
+        <input id="meritMsg" placeholder="Nguyện đem công đức này hướng về khắp tất cả chúng sinh...">
+      </div>
+      <div class="row" style="justify-content:flex-end">
+        <button type="submit" class="btn primary">Ghi Vào Sổ Vàng</button>
+      </div>
+    </form>
+
+    <!-- Danh sách công đức -->
+    <div>
+      <div style="font-family:var(--display);color:var(--gold);font-size:15px;font-weight:600;margin-bottom:8px">Danh Sách Phật Tử Gieo Duyên</div>
+      <div id="meritListContainer" style="display:grid;gap:8px;max-height:240px;overflow-y:auto"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Scripts -->
+<script src="assets/theme-loader.js"></script>
+<script src="assets/fortune-data.js"></script>
+<script src="assets/sutra-data.js"></script>
+<script src="assets/supabase-client.js"></script>
+<script src="assets/audio-synth.js"></script>
+<script src="assets/river-lanterns.js"></script>
+<script src="assets/fortune-teller.js"></script>
+
+<script>
+/* ==========================================================
+   2.5D Hall Canvas & Main Temple Mechanics
+   ========================================================== */
+const THEME_ID = new URLSearchParams(location.search).get('theme') || 'classic';
+const SW = 1080, SH = 1920;
+const canvas = document.getElementById('c'), ctx = canvas.getContext('2d');
+let THEME = null, A = {}, TRACKS = [], SEATED_H = 260;
+let ALTAR = { haloX:540, haloY:560, haloScale:2.7, smokeX:540, smokeY:1000, glowTop:300, glowHeight:800 };
+const hasAnim = k => !!(THEME && THEME.hasAnim(k));
+
+/* Floor & seat grid */
+let FLOOR = { yTop: 1215, yBot: 1845, halfTop: 290, halfBot: 430 };
+const ROWS = 6, COLS = 6, AISLE = 0.9;
+const seats = [];
+let SLOTS = [], PERSP = null;
+const persp = y => { const p = PERSP; if (!p) return .4; return Math.max(.25, Math.min(1.35, p.s0 + (p.s1-p.s0)*(y-p.y0)/(p.y1-p.y0))); };
+
+function buildSeats(){
+  const old = seats.splice(0);
+  if (SLOTS.length) for (const p of SLOTS) seats.push({ x:p.x, y:p.y, scale: persp(p.y), r:0, c:0, taken:null });
+  else for (let r=0;r<ROWS;r++){
+    const t = (r+.55)/ROWS;
+    const y = FLOOR.yTop + (FLOOR.yBot-FLOOR.yTop)*t;
+    const half = FLOOR.halfTop + (FLOOR.halfBot-FLOOR.halfTop)*t;
+    const scale = .22 + .33*t;
+    for (let c=0;c<COLS;c++){
+      let u = (c-(COLS-1)/2)/((COLS-1)/2);
+      u += Math.sign(u)*AISLE/(COLS-1);
+      seats.push({ x: SW/2 + u*half, y, scale, r, c, taken:null });
+    }
+  }
+  if (!SLOTS.length) seats.sort((a,b)=> (b.r-a.r) || (Math.abs(a.x-SW/2)-Math.abs(b.x-SW/2)));
+  old.forEach((s,i)=>{ const v=s.taken; if (!v) return; const ns = seats[i] && !seats[i].taken ? seats[i] : freeSeat(); if (!ns){ visitors.splice(visitors.indexOf(v),1); return; } ns.taken=v; v.seat=ns; if (v.state==='sit'){ v.x=ns.x; v.y=ns.y; } });
+}
+buildSeats();
+const DOOR = { x: SW/2, y: SH + 120 };
+
+/* Visitors and simulated crowd */
+const visitors = [], fx = [], floaters = [];
+const SKINS = ['man','woman','granny','man','woman','nun','monk','child'];
+function freeSeat(){ return seats.find(s=>!s.taken) || null; }
+function addVisitor(name, skin, instant, isMe, at){
+  const seat = at || freeSeat(); if(!seat) return null;
+  const v = { name, skin, seat, x: instant?seat.x:DOOR.x, y: instant?seat.y:DOOR.y, state: instant?'sit':'walk', t:0, frame: 7, ft:0, sitT:-1, flip:false, fade: instant?1:0, bob:0, bow:0, glow:0, isMe:!!isMe, phase:Math.random()*6.28 };
+  seat.taken = v; visitors.push(v); updateCount(); return v;
+}
+function removeVisitor(v){ if(!v) return; v.seat.taken=null; visitors.splice(visitors.indexOf(v),1); updateCount(); }
+const countEl = document.getElementById('count');
+function updateCount(){ if(countEl) countEl.textContent = visitors.length; }
+
+const DEMO = ['Diệu Hạnh','Minh Tâm','Thiện Đức','Huệ An','Tịnh Nhã','Quảng Trí','Chơn Như','Pháp Hỷ','Nguyên Thanh','Tâm Đăng','Diệu Liên','Trí Hải','Phước Lộc','Hạnh Nguyện','Như Ý','Bảo Châu'];
+function populate(){
+  const n = Math.min(DEMO.length, seats.length - 2);
+  for (let i=0, k=0; k<n && i<seats.length; i++){
+    if (i===1 || seats[i].taken) continue;
+    addVisitor(DEMO[k], SKINS[k%SKINS.length], true, false, seats[i]); k++;
+  }
+}
+
+ChuaTheme.loadTheme(THEME_ID, 'assets/').then(t => {
+  THEME = t; A = t.A; TRACKS = t.music; SEATED_H = t.seatedHeight;
+  FLOOR = Object.assign({}, FLOOR, t.meta.floor); ALTAR = Object.assign({}, ALTAR, t.meta.altar);
+  return t.hallReady.then(() => { SLOTS = t.slots(); PERSP = t.perspective(); buildSeats(); populate(); });
+}).catch(e => { console.warn('theme load err', e); populate(); });
+
+/* Practice & stats in LocalStorage + Supabase sync */
+const today = () => new Date().toLocaleDateString('sv');
+const yesterday = () => { const d=new Date(); d.setDate(d.getDate()-1); return d.toLocaleDateString('sv'); };
+let stats = { day:'', streak:0, beads:0, visits:0, mokCount:0 };
+try { stats = Object.assign(stats, JSON.parse(localStorage.getItem('chua.stats')||'{}')); } catch(e){}
+function saveStats(){
+  try { localStorage.setItem('chua.stats', JSON.stringify(stats)); } catch(e){}
+}
+function checkIn(){
+  const d = today(); let isNewDay = false;
+  if (stats.day !== d){ stats.streak = stats.day === yesterday() ? stats.streak+1 : 1; stats.day = d; stats.visits++; isNewDay = true; saveStats(); }
+  return isNewDay;
+}
+function renderBeads(){
+  const n = stats.beads % 108;
+  const beadN = document.getElementById('beadN'), beadBar = document.getElementById('beadBar'), beadTotal = document.getElementById('beadTotal');
+  if(beadN) beadN.textContent = n;
+  if(beadBar) beadBar.style.width = (100*n/108)+'%';
+  if(beadTotal) beadTotal.textContent = `Tổng: ${stats.beads.toLocaleString('vi-VN')} biến`;
+}
+
+/* Audio & Music */
+let AC = null, master = null, muted = false, bellTimer = null, me = null, haloPulse = 0;
+let musicGain = null, musicEls = [], trackIdx = 0;
+function audioStart(){
+  if (window.PagodaAudio) window.PagodaAudio.init();
+  if (AC) return;
+  AC = new (window.AudioContext||window.webkitAudioContext)();
+  master = AC.createGain(); master.gain.value = .75; master.connect(AC.destination);
+  musicGain = AC.createGain(); musicGain.gain.value = .5; musicGain.connect(master);
+  if (TRACKS.length) playTrack(Math.floor(Math.random()*TRACKS.length));
+  bell(); bellTimer = setInterval(bell, 45000);
+}
+function playTrack(i){
+  if (!TRACKS.length) return;
+  trackIdx = (i+TRACKS.length)%TRACKS.length; const tr = TRACKS[trackIdx];
+  const el = new Audio(tr.src); el.preload='auto'; el.crossOrigin='anonymous';
+  const src = AC.createMediaElementSource(el), g = AC.createGain(); g.gain.value=0; src.connect(g); g.connect(musicGain);
+  const now = AC.currentTime; g.gain.linearRampToValueAtTime(1, now+3);
+  for (const old of musicEls){
+    old.g.gain.cancelScheduledValues(now); old.g.gain.setValueAtTime(old.g.gain.value, now);
+    old.g.gain.linearRampToValueAtTime(0, now+3); setTimeout(()=>{ try{old.el.pause();}catch(e){} }, 3200);
+  }
+  musicEls = [{el,g}];
+  el.addEventListener('timeupdate', ()=>{ if (el.duration && el.duration-el.currentTime < 4 && !el._next){ el._next=true; playTrack(trackIdx+1); } });
+  el.play().catch(()=>{});
+  const nt = document.getElementById('nowPlaying'); if(nt) nt.textContent = '♪ ' + (tr.name || 'Nhạc thiền');
+}
+function bell(big){
+  if(window.PagodaAudio) window.PagodaAudio.playBell(big);
+  haloPulse = 1;
+}
+
+/* Feed & Toast */
+const feed = document.getElementById('feed'), toast = document.getElementById('toast');
+function say(name, text, offer){
+  if(!feed) return;
+  const d = document.createElement('div'); d.className = 'msg' + (offer?' offer':'');
+  d.innerHTML = '<b></b> '; d.firstChild.textContent = name; d.append(text);
+  feed.append(d); while(feed.children.length>7) feed.firstChild.remove();
+}
+window.showToast = function(t){
+  if(!toast) return;
+  toast.textContent = t; toast.classList.add('show');
+  clearTimeout(window.showToast._t); window.showToast._t = setTimeout(()=>toast.classList.remove('show'), 3800);
+};
+
+/* Temple Offerings */
+const SUTRA = ['Nam mô A Di Đà Phật','Nam mô Bổn Sư Thích Ca Mâu Ni Phật','Nam mô Đại Bi Quán Thế Âm Bồ Tát','Nguyện cầu bình an cho gia đình','Cầu cho cha mẹ được khỏe mạnh','Nguyện đem công đức này hướng về khắp tất cả'];
+const LABEL = {incense:'thắp hương', lotus:'dâng hoa', bell:'thỉnh chuông'};
+function offer(v, kind, quiet){
+  v.glow = 1; v.bow = 1; const big = kind==='bell';
+  fx.push({ kind, x:v.seat.x, y:v.seat.y-120*v.seat.scale, t:0, life: big?3.2:2.2, scale: v.seat.scale*(big?1.6:1.1) });
+  for (let i=0;i<(big?14:kind==='lotus'?8:3);i++) floaters.push({ x:v.seat.x+(Math.random()-.5)*160*v.seat.scale, y:v.seat.y-60, vx:(Math.random()-.5)*30, vy:-(60+Math.random()*80), t:0, life:2.5+Math.random(), s:.18+Math.random()*.15 });
+  if (big){ bell(true); for (let i=0;i<24;i++) floaters.push({ x:SW/2+(Math.random()-.5)*500, y:300+Math.random()*300, vx:(Math.random()-.5)*40, vy:20+Math.random()*40, t:0, life:4, s:.2+Math.random()*.15, down:true }); }
+  say(v.name, ` ${LABEL[kind]}`, true);
+  if (!quiet){ showToast(`${v.name} ${LABEL[kind]}`); }
+  if (window.PagodaDB && kind==='incense') window.PagodaDB.incrementStat('total_incense', 1);
+}
+let lastOffer = 0;
+function myOffer(kind){
+  if (!me || me.state!=='sit') return;
+  if (performance.now()-lastOffer < 1500) return; lastOffer = performance.now();
+  offer(me, kind);
+}
+function chantOnce(){
+  if(!me || me.state!=='sit') return;
+  const s = stats.beads % 108 === 107 ? 'Nam mô A Di Đà Phật' : SUTRA[Math.floor(Math.random()*SUTRA.length)];
+  say(me.name, ' ' + s); me.bow = 1;
+  if (window.PagodaAudio) window.PagodaAudio.playMok();
+  floaters.push({x:me.seat.x, y:me.seat.y-80, vx:0, vy:-70, t:0, life:2, s:.14});
+  stats.beads++; saveStats(); renderBeads();
+  if (window.PagodaDB) window.PagodaDB.incrementStat('total_chants', 1);
+  if (stats.beads % 108 === 0){
+    bell(true); showToast(`Viên mãn 108 biến · tổng ${stats.beads.toLocaleString('vi-VN')} biến`);
+    offer(me, 'lotus', true);
+  }
+}
+
+/* Gate form login */
+let mySkin = 'man';
+document.getElementById('skin').addEventListener('click', e=>{ const b=e.target.closest('button'); if(!b) return; mySkin=b.dataset.skin; for (const x of e.currentTarget.children) x.setAttribute('aria-pressed', x===b); });
+const gate = document.getElementById('gate'), form = document.getElementById('gateForm'), input = document.getElementById('dharma');
+try { const s = localStorage.getItem('phapdanh'); if(s) input.value = s; } catch(e){}
+const UI = ['mute','leave','acts','nextTrack','share','beadBox'];
+form.addEventListener('submit', e=>{
+  e.preventDefault();
+  const name = input.value.trim().replace(/\s+/g,' ').slice(0,20); if(!name) return;
+  if(!freeSeat()){ const v = visitors.find(x=>!x.isMe); if (v) removeVisitor(v); }
+  try{ localStorage.setItem('phapdanh', name); }catch(e){}
+  audioStart();
+  me = addVisitor(name, mySkin, false, true);
+  const newDay = checkIn(); renderBeads();
+  gate.hidden = true; document.getElementById('me').hidden = false; document.getElementById('meName').textContent = name;
+  document.getElementById('meStreak').textContent = stats.streak>1 ? `🔥 ${stats.streak} ngày liên tiếp` : 'đang tụng kinh';
+  for (const id of UI) document.getElementById(id).hidden = false;
+  say(name, ' đã vào chánh điện');
+  showToast(newDay && stats.streak>1 ? `Hoan nghênh ${name} ngày thứ ${stats.streak}` : 'Hoan nghênh '+name+' vào chánh điện');
+  if (window.PagodaDB) window.PagodaDB.incrementStat('total_visits', 1);
+});
+
+document.getElementById('acts').addEventListener('click', e=>{ const b=e.target.closest('button'); if(b) myOffer(b.dataset.fx); });
+document.getElementById('nextTrack').addEventListener('click', ()=>{ if(AC) playTrack(trackIdx+1); });
+document.getElementById('mute').addEventListener('click', e=>{
+  muted = !muted; if(master) master.gain.value = muted?0:.75;
+  e.currentTarget.textContent = muted ? 'Bật nhạc' : 'Tắt nhạc';
+  e.currentTarget.setAttribute('aria-pressed', muted);
+});
+document.getElementById('share').addEventListener('click', async ()=>{
+  const url = location.href, text = `Mình đang ở Chùa Online niệm Phật & gieo duyên lành. Cùng vào an tọa nhé:`;
+  try { if (navigator.share) await navigator.share({ title:'Chùa Online', text, url }); else { await navigator.clipboard.writeText(text+' '+url); showToast('Đã chép link mời bạn'); } } catch(e){}
+});
+document.getElementById('leave').addEventListener('click', ()=>{
+  removeVisitor(me); me = null; gate.hidden = false; document.getElementById('me').hidden = true;
+  for (const id of UI) document.getElementById(id).hidden = true;
+  for (const m of musicEls){ try{m.el.pause();}catch(e){} } musicEls=[];
+  if (AC){ AC.close(); AC=null; } clearInterval(bellTimer);
+});
+canvas.addEventListener('pointerdown', chantOnce);
+addEventListener('keydown', e=>{
+  if (e.code==='Space' && me && gate.hidden && e.target===document.body){ e.preventDefault(); chantOnce(); }
+});
+
+/* Canvas Render Loop */
+let last = performance.now();
+function resize(){
+  const r = canvas.getBoundingClientRect(); const dpr = Math.min(devicePixelRatio,2);
+  const w = Math.round(r.width*dpr), h = Math.round(r.height*dpr);
+  if(canvas.width!==w||canvas.height!==h){ canvas.width = w; canvas.height = h; }
+  ctx.setTransform(w/SW,0,0,h/SH,0,0);
+}
+function drawSprite(im, x, y, s, anchorY=1){ if(!im||!im.naturalWidth) return; const w=im.naturalWidth*s, h=im.naturalHeight*s; ctx.drawImage(im, x-w/2, y-h*anchorY, w, h); }
+function nameTag(text, x, y, s, isMe){
+  ctx.font = `600 ${Math.round(26*s+8)}px "Noto Serif", Georgia, serif`; const w=ctx.measureText(text).width+16, h=30*s+10;
+  ctx.fillStyle = isMe?'rgba(143,42,26,.88)':'rgba(18,10,7,.65)'; roundRect(x-w/2, y-h/2, w, h, h/2); ctx.fill();
+  if (isMe){ ctx.strokeStyle='rgba(226,176,79,.95)'; ctx.lineWidth=2; ctx.stroke(); }
+  ctx.fillStyle='#f6e9cf'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(text, x, y+1);
+}
+function roundRect(x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
+
+function tick(now){
+  requestAnimationFrame(tick); resize();
+  const dt = Math.min((now-last)/1000, .05); last = now; const t = now/1000;
+  ctx.clearRect(0,0,SW,SH);
+  if (A.hall?.naturalWidth) ctx.drawImage(A.hall,0,0,SW,SH); else { ctx.fillStyle='#140b07'; ctx.fillRect(0,0,SW,SH); }
+  
+  // Buddha Halo
+  haloPulse = Math.max(0, haloPulse-dt*.45);
+  ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = .24+.08*Math.sin(t*1.2)+haloPulse*.5;
+  drawSprite(A.halo, ALTAR.haloX, ALTAR.haloY, ALTAR.haloScale+haloPulse*.4, .5); ctx.restore();
+
+  // Incense Smoke
+  ctx.save(); ctx.fillStyle = '#e8dcc6';
+  for (let i=0;i<14;i++){ const a=((t*.09+i*.071)%1); ctx.globalAlpha=.3*(1-a); ctx.beginPath(); ctx.arc(ALTAR.smokeX+Math.sin(a*7+i)*18*a, ALTAR.smokeY-a*260, 4+a*14, 0, 6.28); ctx.fill(); }
+  ctx.restore();
+
+  // Candle glow
+  ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = .06+.04*Math.sin(t*9)*Math.sin(t*13.3); ctx.fillStyle = '#ffb347'; ctx.fillRect(0,ALTAR.glowTop,SW,ALTAR.glowHeight); ctx.restore();
+
+  // Seated Visitors
+  const order = [...visitors].sort((a,b)=>a.y-b.y);
+  for (const v of order){
+    const anim = hasAnim(v.skin);
+    if (v.state==='walk'){
+      if (!anim){ v.x=v.seat.x; v.y=v.seat.y; v.state='sit'; }
+      else {
+        const depth = (v.y-FLOOR.yTop)/(FLOOR.yBot-FLOOR.yTop), sp = (150+170*Math.max(0,Math.min(1.4,depth)))*dt;
+        const dx=v.seat.x-v.x, dy=v.seat.y-v.y;
+        if (Math.abs(dy)>3){ v.y += Math.max(-sp, Math.min(sp, dy)); v.x += (SW/2-v.x)*Math.min(1,dt*6); v.flip=false; }
+        else { v.x += Math.max(-sp, Math.min(sp, dx)); v.flip = dx<0; }
+        v.ft += dt; if (v.ft > .16){ v.ft = 0; v.frame = (v.frame+1)%4; }
+        if (Math.abs(v.x-v.seat.x)<2 && Math.abs(v.y-v.seat.y)<3){ v.x=v.seat.x; v.y=v.seat.y; v.state='sitting'; v.sitT=0; v.flip=false; }
+      }
+    } else if (v.state==='sitting'){
+      v.sitT += dt; v.frame = 4 + Math.min(3, Math.floor(v.sitT/.22));
+      if (v.sitT > .9){ v.state='sit'; v.frame=7; if (v.isMe) showToast('Đã an tọa. Chạm vào chánh điện để niệm Phật.'); }
+    }
+    v.fade = Math.min(1, v.fade + dt*2);
+    const sc = v.state==='walk' ? (SLOTS.length ? persp(v.y) : .22+.33*((v.y-FLOOR.yTop)/(FLOOR.yBot-FLOOR.yTop))) : v.seat.scale;
+    const s = Math.max(.2, Math.min(SLOTS.length ? 1.35 : .75, sc));
+    v.bow = Math.max(0, v.bow - dt*.7); v.glow = Math.max(0, v.glow - dt*.5);
+    const breathe = v.state!=='sit'?0:Math.sin(t*1.1+v.phase)*2*s;
+    if (v.glow>0){ ctx.save(); ctx.globalCompositeOperation='lighter'; ctx.globalAlpha=v.glow*.7; const g=ctx.createRadialGradient(v.x,v.y-90*s,10,v.x,v.y-90*s,170*s); g.addColorStop(0,'rgba(255,200,110,.9)'); g.addColorStop(1,'rgba(255,160,60,0)'); ctx.fillStyle=g; ctx.fillRect(v.x-200*s,v.y-300*s,400*s,340*s); ctx.restore(); }
+    const bowK = v.state==='sit' ? Math.sin(Math.min(1,v.bow)*Math.PI)*.04 : 0;
+    ctx.save(); ctx.globalAlpha = v.fade; ctx.translate(v.x, v.y); if (bowK>0) ctx.transform(1,0,0,1-bowK,0,0);
+    let tagH;
+    if (anim){
+      const a = THEME.animSpec(v.skin), k = s*1.05*SEATED_H/a.seatH;
+      if (v.flip) ctx.scale(-1,1);
+      ctx.drawImage(A['anim_'+v.skin], v.frame*a.fw, 0, a.fw, a.fh, -a.fw*k/2, -a.fh*k + breathe, a.fw*k, a.fh*k);
+      tagH = (v.state==='sit' ? a.seatH : a.fh*.97) * k;
+    } else { drawSprite(A[v.skin]||A.man, 0, breathe, s*1.05, 1); tagH = (SEATED_H+8)*s; }
+    ctx.restore();
+    nameTag(v.name, v.x, v.y - tagH - 10*s, s, v.isMe);
+  }
+
+  // Offering fx
+  for (let i=fx.length-1;i>=0;i--){ const f=fx[i]; f.t+=dt; const k=f.t/f.life; if(k>=1){ fx.splice(i,1); continue; }
+    const im=A[f.kind]; const pop=Math.min(1,f.t*4); const ease=1-Math.pow(1-pop,3);
+    ctx.save(); ctx.globalAlpha = k<.75?1:(1-k)/.25; drawSprite(im, f.x, f.y - k*160, f.scale*(.6+.4*ease)*.9, 1); ctx.restore();
+    if (f.kind==='bell' && f.t<.1) haloPulse=1;
+  }
+
+  // Floating petals
+  for (let i=floaters.length-1;i>=0;i--){ const p=floaters[i]; p.t+=dt; if(p.t>p.life){ floaters.splice(i,1); continue; }
+    p.x+=p.vx*dt+Math.sin(p.t*3+i)*20*dt; p.y+=p.vy*dt; ctx.save(); ctx.globalAlpha=Math.min(1,(p.life-p.t)); ctx.translate(p.x,p.y); ctx.rotate(Math.sin(p.t*2+i)*.6); drawSprite(A.petal,0,0,p.s,.5); ctx.restore(); }
+}
+requestAnimationFrame(tick);
+
+/* ==========================================================
+   NAVIGATION & MODAL WIRING
+   ========================================================== */
+const modals = {
+  'chanh-dien': null,
+  'mo-dien-tu': document.getElementById('modalMok'),
+  'tha-hoa-dang': document.getElementById('modalLantern'),
+  'xin-xam': document.getElementById('modalFortune'),
+  'so-cau-an': document.getElementById('modalPrayer'),
+  'kinh-phat': document.getElementById('modalSutra'),
+  'so-vang': document.getElementById('modalMerit')
+};
+
+document.querySelectorAll('.nav-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const tab = btn.dataset.tab;
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+
+    // Close all open modals first
+    Object.values(modals).forEach(m => { if (m) m.hidden = true; });
+
+    if (modals[tab]) {
+      modals[tab].hidden = false;
+      onModalOpened(tab);
+    }
+  });
+});
+
+document.querySelectorAll('.close-btn').forEach(b => {
+  b.addEventListener('click', () => {
+    const target = b.dataset.close;
+    if (target && document.getElementById(target)) {
+      document.getElementById(target).hidden = true;
+    }
+    document.querySelector('.nav-btn[data-tab="chanh-dien"]').classList.add('active');
+  });
+});
+
+/* Fullscreen toggle */
+document.getElementById('btnFullscreen').addEventListener('click', () => {
+  if (!document.fullscreenElement) {
+    document.documentElement.requestFullscreen().catch(()=>{});
+  } else {
+    document.exitFullscreen().catch(()=>{});
+  }
+});
+
+/* Modal Open Triggers */
+let riverEngine = null;
+function onModalOpened(tab) {
+  if (tab === 'tha-hoa-dang') {
+    if (!riverEngine) {
+      riverEngine = new LanternRiver('riverCanvas');
+      riverEngine.start();
+      // Load Supabase lanterns
+      if (window.PagodaDB) {
+        window.PagodaDB.getLanterns(35).then(res => {
+          if (res && res.data) riverEngine.loadInitial(res.data);
+        });
+        // Listen Realtime
+        window.PagodaDB.listenToLanterns(newLantern => {
+          if (riverEngine) riverEngine.addLantern(newLantern, true);
+        });
+      }
+    }
+  } else if (tab === 'so-cau-an') {
+    loadPrayersList();
+  } else if (tab === 'kinh-phat') {
+    loadSutra('chu-dai-bi');
+  } else if (tab === 'so-vang') {
+    loadMeritsList();
+  }
+}
+
+/* ==========================================================
+   FEATURE 1: MÕ ĐIỆN TỬ (VIRTUAL WOODEN FISH)
+   ========================================================== */
+let mokCount = stats.mokCount || 0;
+const mokDisplay = document.getElementById('mokCountDisplay');
+if(mokDisplay) mokDisplay.textContent = mokCount.toLocaleString('vi-VN');
+
+function triggerMokHit() {
+  if (window.PagodaAudio) window.PagodaAudio.playMok();
+  mokCount++;
+  stats.mokCount = mokCount;
+  saveStats();
+  if (mokDisplay) mokDisplay.textContent = mokCount.toLocaleString('vi-VN');
+
+  // Visual Ripple
+  const rip = document.getElementById('mokRipple');
+  if (rip) {
+    rip.style.animation = 'none';
+    rip.offsetHeight; // trigger reflow
+    rip.style.animation = 'rippleAnim .45s ease-out';
+  }
+
+  // Floating "+1 Công Đức"
+  const wrap = document.getElementById('mokBtn');
+  if (wrap) {
+    const f = document.createElement('div');
+    f.className = 'floating-merit';
+    f.textContent = '+1 Công Đức';
+    f.style.left = (wrap.offsetWidth/2 - 40 + (Math.random()-0.5)*30) + 'px';
+    f.style.top = (wrap.offsetHeight/2 - 20) + 'px';
+    wrap.appendChild(f);
+    setTimeout(() => f.remove(), 800);
+  }
+}
+
+document.getElementById('mokBtn').addEventListener('click', triggerMokHit);
+
+// Auto Mok Toggle
+const btnAutoMok = document.getElementById('btnToggleAutoMok');
+const bpmSelect = document.getElementById('autoBpmSelect');
+btnAutoMok.addEventListener('click', () => {
+  if (window.PagodaAudio.isAutoMok()) {
+    window.PagodaAudio.stopAutoMok();
+    btnAutoMok.textContent = 'Bật Tự Động';
+    btnAutoMok.classList.remove('primary');
+  } else {
+    const bpm = Number(bpmSelect.value) || 90;
+    window.PagodaAudio.startAutoMok(bpm, triggerMokHit);
+    btnAutoMok.textContent = 'Đang Gõ: Dừng';
+    btnAutoMok.classList.add('primary');
+  }
+});
+
+/* ==========================================================
+   FEATURE 2: THẢ HOA ĐĂNG (RIVER LANTERNS)
+   ========================================================== */
+const formDropLantern = document.getElementById('formDropLantern');
+formDropLantern.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const name = document.getElementById('lanternName').value.trim() || 'Phật tử ẩn danh';
+  const color = document.getElementById('lanternColor').value;
+  const wish = document.getElementById('lanternWish').value.trim();
+  if (!wish) return;
+
+  const lanternObj = {
+    sender_name: name,
+    color,
+    wish,
+    river_y: (0.35 + Math.random() * 0.55).toFixed(2)
+  };
+
+  // Add immediately to local canvas river
+  if (riverEngine) riverEngine.addLantern(lanternObj, true);
+  if (window.showToast) window.showToast('🪷 Đã thả hoa đăng dâng Phật!');
+
+  // Sync to Supabase
+  if (window.PagodaDB) {
+    await window.PagodaDB.addLantern(lanternObj);
+    updateGlobalStatsBadge();
+  }
+
+  document.getElementById('lanternWish').value = '';
+});
+
+/* ==========================================================
+   FEATURE 3: XIN XĂM QUAN THẾ ÂM (FORTUNE DIVINATION)
+   ========================================================== */
+const btnShakeStick = document.getElementById('btnShakeStick');
+const stickPot = document.getElementById('stickPot');
+const fortuneStep1 = document.getElementById('fortuneStep1');
+const fortuneResult = document.getElementById('fortuneResult');
+
+btnShakeStick.addEventListener('click', () => {
+  if (!window.FortuneSystem) return;
+  stickPot.classList.add('shaking');
+  if (window.PagodaAudio) {
+    for (let i=0; i<6; i++) setTimeout(() => window.PagodaAudio.playKhánh(), i * 150);
+  }
+
+  setTimeout(() => {
+    stickPot.classList.remove('shaking');
+    const stick = window.FortuneSystem.drawStick();
+    if (!stick) return;
+
+    // Display stick result
+    document.getElementById('fGradeBadge').textContent = stick.grade;
+    document.getElementById('fTitleText').textContent = `Quẻ Số ${stick.id}: ${stick.title}`;
+    document.getElementById('fPoemText').textContent = stick.poem;
+    document.getElementById('fTransText').textContent = stick.translation;
+    document.getElementById('fMeaningText').textContent = stick.meaning;
+    document.getElementById('fAdviceText').textContent = stick.advice;
+
+    fortuneStep1.hidden = true;
+    fortuneResult.hidden = false;
+    if (window.showToast) window.showToast(`🎋 Đã rút Quẻ Số ${stick.id}: ${stick.title}`);
+  }, 1400);
+});
+
+document.getElementById('btnReshake').addEventListener('click', () => {
+  fortuneResult.hidden = true;
+  fortuneStep1.hidden = false;
+});
+
+document.getElementById('btnSaveFortune').addEventListener('click', async () => {
+  const stick = window.FortuneSystem.getCurrentStick();
+  if (!stick) return;
+  const dharma = localStorage.getItem('phapdanh') || 'Hữu Duyên';
+  if (window.PagodaDB) {
+    await window.PagodaDB.saveFortuneDraw({
+      dharma_name: dharma,
+      stick_number: stick.id,
+      fortune_grade: stick.grade,
+      poem: stick.poem,
+      meaning: stick.meaning
+    });
+  }
+  showToast('✓ Đã lưu kết quả quẻ xăm vào sổ phước báu.');
+});
+
+/* ==========================================================
+   FEATURE 4: SỚ CẦU AN & CẦU SIÊU (PRAYER BOOK)
+   ========================================================== */
+let prayerType = 'cau_an';
+const tabCauAn = document.getElementById('tabCauAn');
+const tabCauSieu = document.getElementById('tabCauSieu');
+const lblTarget = document.getElementById('lblTarget');
+
+tabCauAn.addEventListener('click', () => {
+  prayerType = 'cau_an';
+  tabCauAn.setAttribute('aria-pressed', 'true');
+  tabCauSieu.setAttribute('aria-pressed', 'false');
+  lblTarget.textContent = 'Cầu an cho ai';
+  document.getElementById('prayerTarget').placeholder = 'Ví dụ: Cha mẹ, con cái, bản thân, toàn gia quyến...';
+  loadPrayersList();
+});
+
+tabCauSieu.addEventListener('click', () => {
+  prayerType = 'cau_sieu';
+  tabCauSieu.setAttribute('aria-pressed', 'true');
+  tabCauAn.setAttribute('aria-pressed', 'false');
+  lblTarget.textContent = 'Cầu siêu cho ai (Cửu huyền thất tổ / Hương linh)';
+  document.getElementById('prayerTarget').placeholder = 'Ví dụ: Cửu Huyền Thất Tổ, Hương linh cụ thân sinh...';
+  loadPrayersList();
+});
+
+const formPrayer = document.getElementById('formPrayer');
+formPrayer.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const dharma_name = document.getElementById('prayerDharma').value.trim() || 'Ẩn Danh';
+  const target_name = document.getElementById('prayerTarget').value.trim();
+  const address = document.getElementById('prayerAddress').value.trim();
+  const wish = document.getElementById('prayerWish').value.trim();
+  if (!target_name || !wish) return;
+
+  const prayerItem = {
+    dharma_name,
+    prayer_type: prayerType,
+    target_name,
+    address,
+    wish
+  };
+
+  if (window.PagodaDB) {
+    await window.PagodaDB.addPrayer(prayerItem);
+  }
+  showToast('✓ Đã dâng sớ lên Tam Bảo!');
+  document.getElementById('prayerWish').value = '';
+  loadPrayersList();
+});
+
+async function loadPrayersList() {
+  const container = document.getElementById('prayerListContainer');
+  if (!container || !window.PagodaDB) return;
+  container.innerHTML = '<div style="color:var(--muted);font-size:12px;text-align:center;padding:12px">Đang tải sớ...</div>';
+
+  const { data, error } = await window.PagodaDB.getPrayers(prayerType, 20);
+  if (error || !data || !data.length) {
+    container.innerHTML = '<div style="color:var(--muted);font-size:12px;text-align:center;padding:12px">Chưa có sớ nào được dâng. Hãy là người đầu tiên gieo duyên lành.</div>';
+    return;
+  }
+
+  container.innerHTML = data.map(p => `
+    <div style="background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:13px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px">
+      <div style="flex:1">
+        <div style="display:flex;gap:6px;align-items:center;margin-bottom:3px">
+          <b style="color:var(--gold)">${p.dharma_name}</b>
+          <span style="font-size:11px;color:var(--muted)">· ${p.prayer_type==='cau_an'?'🌸 Cầu An':'🕯️ Cầu Siêu'} cho <b style="color:var(--gold-light)">${p.target_name}</b></span>
+        </div>
+        <div style="color:var(--fg);font-size:12px;line-height:1.45">${p.wish}</div>
+        ${p.address ? `<div style="font-size:11px;color:var(--muted);margin-top:2px">📍 ${p.address}</div>` : ''}
+      </div>
+      <button class="btn" onclick="likePrayerAction('${p.id}', this)" style="padding:4px 8px;font-size:11px;white-space:nowrap">
+        🙏 Tùy hỷ (<span class="like-cnt">${p.likes_count||0}</span>)
+      </button>
+    </div>
+  `).join('');
+}
+
+window.likePrayerAction = async function(id, btn) {
+  if (window.PagodaDB) {
+    await window.PagodaDB.likePrayer(id);
+    const span = btn.querySelector('.like-cnt');
+    if (span) span.textContent = (Number(span.textContent)||0) + 1;
+    showToast('🙏 Đã tùy hỷ tán thán lời nguyện cầu!');
+  }
+};
+
+/* ==========================================================
+   FEATURE 5: THƯ VIỆN KINH PHẬT & PHÁP ÂM (SUTRAS)
+   ========================================================== */
+const sutraSelect = document.getElementById('sutraSelect');
+const sutraContent = document.getElementById('sutraContent');
+const btnAutoScroll = document.getElementById('btnAutoScroll');
+let autoScrollTimer = null;
+
+function loadSutra(id) {
+  const list = window.SUTRA_COLLECTION || [];
+  const s = list.find(x => x.id === id) || list[0];
+  if (!s || !sutraContent) return;
+
+  sutraContent.innerHTML = `
+    <div style="text-align:center;margin-bottom:14px">
+      <h3 style="margin:0;font-family:var(--display);color:var(--gold);font-size:18px">${s.title}</h3>
+      <div style="font-size:12px;color:var(--muted);margin-top:4px">${s.subtitle}</div>
+    </div>
+    <div style="display:grid;gap:6px">
+      ${s.verses.map(v => `<div class="sutra-line">${v}</div>`).join('')}
+    </div>
+  `;
+}
+
+sutraSelect.addEventListener('change', () => loadSutra(sutraSelect.value));
+
+btnAutoScroll.addEventListener('click', () => {
+  if (autoScrollTimer) {
+    clearInterval(autoScrollTimer);
+    autoScrollTimer = null;
+    btnAutoScroll.textContent = 'Cuộn Tự Động: Tắt';
+    btnAutoScroll.classList.remove('primary');
+  } else {
+    autoScrollTimer = setInterval(() => {
+      if (sutraContent) sutraContent.scrollTop += 1.5;
+    }, 45);
+    btnAutoScroll.textContent = 'Đang Cuộn: Bật';
+    btnAutoScroll.classList.add('primary');
+  }
+});
+
+document.getElementById('btnNextMusic').addEventListener('click', () => { if(AC) playTrack(trackIdx+1); });
+document.getElementById('btnPrevMusic').addEventListener('click', () => { if(AC) playTrack(trackIdx-1); });
+
+/* ==========================================================
+   FEATURE 6: SỔ VÀNG CÔNG ĐỨC (MERIT BOOK)
+   ========================================================== */
+const formMerit = document.getElementById('formMerit');
+formMerit.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const donor_name = document.getElementById('meritDonor').value.trim() || 'Ẩn Danh';
+  const action_type = document.getElementById('meritAction').value;
+  const message = document.getElementById('meritMsg').value.trim();
+
+  if (window.PagodaDB) {
+    await window.PagodaDB.addMerit({ donor_name, action_type, message });
+  }
+  showToast('🏅 Đã lưu danh vào Sổ Vàng Công Đức!');
+  document.getElementById('meritMsg').value = '';
+  loadMeritsList();
+});
+
+async function loadMeritsList() {
+  const container = document.getElementById('meritListContainer');
+  if (!container || !window.PagodaDB) return;
+  const { data } = await window.PagodaDB.getMerits(25);
+  if (!data || !data.length) {
+    container.innerHTML = '<div style="color:var(--muted);font-size:12px;text-align:center;padding:12px">Chưa có công đức nào được ghi danh.</div>';
+    return;
+  }
+  container.innerHTML = data.map(m => `
+    <div style="background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:12px;display:flex;justify-content:space-between;align-items:center">
+      <div>
+        <b style="color:var(--gold)">${m.donor_name}</b> · <span style="color:var(--muted)">${m.action_type}</span>
+        ${m.message ? `<div style="color:var(--fg);margin-top:2px">${m.message}</div>` : ''}
+      </div>
+      <div style="color:var(--gold-light);font-size:11px">${new Date(m.created_at).toLocaleDateString('vi-VN')}</div>
+    </div>
+  `).join('');
+}
+
+/* ==========================================================
+   GLOBAL STATS SYNC WITH SUPABASE
+   ========================================================== */
+async function updateGlobalStatsBadge() {
+  if (!window.PagodaDB) return;
+  const { data } = await window.PagodaDB.getGlobalStats();
+  if (!data) return;
+
+  const nChants = document.getElementById('globalChantsN');
+  if (nChants && data.total_chants) nChants.textContent = Number(data.total_chants).toLocaleString('vi-VN');
+
+  const sChants = document.getElementById('statMeritChants');
+  const sIncense = document.getElementById('statMeritIncense');
+  const sLanterns = document.getElementById('statMeritLanterns');
+
+  if (sChants && data.total_chants) sChants.textContent = Number(data.total_chants).toLocaleString('vi-VN');
+  if (sIncense && data.total_incense) sIncense.textContent = Number(data.total_incense).toLocaleString('vi-VN');
+  if (sLanterns && data.total_lanterns) sLanterns.textContent = Number(data.total_lanterns).toLocaleString('vi-VN');
+}
+updateGlobalStatsBadge();
+setInterval(updateGlobalStatsBadge, 30000);
+</script>
+
+</body>
+</html>
