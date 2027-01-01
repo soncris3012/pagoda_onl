@@ -376,7 +376,7 @@ input::placeholder,textarea::placeholder{color:#7d6a52}
           <div style="font-size:11px;color:var(--muted)">Hỗ trợ ngồi thiền, niệm Phật theo nhịp</div>
         </div>
         <div class="row">
-          <select id="autoBpmSelect" style="width:auto;padding:6px 10px;font-size:12px">
+          <select id="autoBpmSelect" aria-label="Nhịp gõ tự động (lần mỗi phút)" style="width:auto;padding:6px 10px;font-size:12px">
             <option value="60">60 BPM (Tĩnh tâm)</option>
             <option value="90" selected>90 BPM (Khoan thai)</option>
             <option value="120">120 BPM (Trầm hùng)</option>
@@ -414,7 +414,7 @@ input::placeholder,textarea::placeholder{color:#7d6a52}
           <input id="lanternName" placeholder="Ví dụ: Diệu Hạnh" maxlength="24" required>
         </div>
         <div style="flex:1">
-          <label>Màu sắc hoa đăng</label>
+          <label for="lanternColor">Màu sắc hoa đăng</label>
           <select id="lanternColor">
             <option value="vang">Vàng Hoàng Yến (Tài lộc & Trí tuệ)</option>
             <option value="hong">Hồng Sen (Yêu thương & Bình an)</option>
